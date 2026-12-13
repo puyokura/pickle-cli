@@ -86,8 +86,28 @@ impl std::error::Error for PickleError {}
 
 impl From<reqwest::Error> for PickleError {
     fn from(value: reqwest::Error) -> Self {
-        Self::Transport(value.to_string())
+        Self::Transport(describe_transport(&value))
     }
+}
+
+/// Flatten a reqwest error into one line that keeps the underlying cause.
+///
+/// `reqwest::Error`'s own Display says only "error sending request for url (...)",
+/// which is useless when the real cause is a rejected certificate, which is the
+/// first thing to check behind a TLS-inspecting proxy. Walking `source()` adds
+/// the reason without changing the error type.
+fn describe_transport(err: &reqwest::Error) -> String {
+    let mut text = err.to_string();
+    let mut source = std::error::Error::source(err);
+    while let Some(cause) = source {
+        let detail = cause.to_string();
+        if !detail.is_empty() && !text.contains(&detail) {
+            text.push_str(": ");
+            text.push_str(&detail);
+        }
+        source = cause.source();
+    }
+    text
 }
 
 impl From<std::io::Error> for PickleError {

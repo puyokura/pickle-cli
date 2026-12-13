@@ -1,6 +1,6 @@
 [package]
 name = "pickle-cli"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 description = "Terminal client and MCP server for Pickle"
 license = "AGPL-3.0-or-later"
@@ -19,7 +19,17 @@ codegen-units = 1
 
 [dependencies]
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "sync", "io-std", "io-util", "net", "fs"] }
-reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "gzip", "stream"] }
+# rustls-tls only ships the Mozilla root set, so a certificate added to the OS
+# trust store (what a TLS-inspecting proxy installs) is not trusted and the
+# handshake fails. rustls-tls-native-roots reads the OS store instead.
+# Proxy environment variables (HTTPS_PROXY / HTTP_PROXY / ALL_PROXY / NO_PROXY)
+# are read by reqwest by default, so no extra feature is needed for them.
+reqwest = { version = "0.12", default-features = false, features = [
+    "rustls-tls-native-roots",
+    "json",
+    "gzip",
+    "stream",
+] }
 futures-util = "0.3"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

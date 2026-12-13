@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -53,7 +54,12 @@ def main() -> int:
 
     # help / version
     expect("help", ["help"], 0, "Usage:")
-    expect("version", ["version"], 0, "pickle 0.1.0")
+    # Read the version from the manifest instead of pinning it here: a version
+    # bump should not break this harness, and a pinned number would silently
+    # disagree with the binary once it changed.
+    manifest = (ROOT / "Cargo.toml").read_text(encoding="utf-8")
+    declared = re.search(r'^version = "([^"]+)"', manifest, re.M).group(1)
+    expect("version", ["version"], 0, f"pickle {declared}")
 
     # reference tables: no network, no auth
     out = expect("contract", ["contract", "--json"], 0)

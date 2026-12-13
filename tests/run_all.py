@@ -43,6 +43,12 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--live", action="store_true", help="also the read-only live chain")
     parser.add_argument("--write", action="store_true", help="also the live write chain")
+    parser.add_argument(
+        "--proxy-tls",
+        action="store_true",
+        help="also check TLS through a certificate-substituting proxy; installs a "
+        "test CA into the current user's root store and removes it again",
+    )
     parser.add_argument("--room", default=None,
                         help="room id for the live write chain; required by --write")
     parsed = parser.parse_args()
@@ -61,6 +67,8 @@ def main() -> int:
         ("e2e fixture", [sys.executable, "tests/e2e_live.py", "--fixture", "--write"]),
         ("live smoke", [sys.executable, "tests/live_smoke.py"]),
     ]
+    if parsed.proxy_tls:
+        stages.append(("proxy tls", [sys.executable, "tests/proxy_tls.py"]))
     if parsed.live or parsed.write:
         stages.append(("e2e live (read)", [sys.executable, "tests/e2e_live.py"]))
     if parsed.write:

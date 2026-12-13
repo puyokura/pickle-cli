@@ -159,6 +159,25 @@ JWT を更新したときは、その値を状態ファイルに書き戻す。�
 過ぎたら取り直す。外部から与えたベース（`--state` で渡した代替サーバーなど）は
 勝手に本番へ戻さないので、フィクスチャ試験が本番へ漏れない。
 
+### プロキシと証明書
+
+外へ出るのにプロキシが要る環境では、次の環境変数を読む（設定されていれば
+`HTTPS_PROXY` / `HTTP_PROXY` / `ALL_PROXY`、除外は `NO_PROXY`）。大文字小文字の
+両方が効く。`system-proxy` の機能は使っていないので、OS のプロキシ設定そのものでは
+なく環境変数だけを見る。
+
+TLS は OS の証明書ストアを信頼する（`rustls-tls-native-roots`）。プロキシが TLS を
+終端して証明書を差し替える場合、その認証局を OS に信頼させれば握手が通る。以前は
+Mozilla の同梱ルートだけを見ていたため、システムに入れた認証局を信頼せず
+`UnknownIssuer` で弾かれていた。ストアに無い証明書は今も拒否する（検証は無効化して
+いない）。
+
+握手で落ちたときは理由まで出す。
+
+```
+pickle: transport: error sending request for url (...): client error (Connect): invalid peer certificate: UnknownIssuer
+```
+
 ## 読む
 
 ```
@@ -544,6 +563,11 @@ macOS は `sysctl hw.memsize`、Windows は CIM の `Win32_ComputerSystem`
 - 通話（LiveKit）は実装していない。`livekit_url` と `token` は `session` の応答に
   入るが、CLI は表示しない（短命の資格情報のため）。
 - `api/events` の `account` 以外のイベント名はアプリ側にも一覧が無い。
+- `windows-gnu` ツールチェーンでビルドする場合、`rustls-native-certs` が引き込む
+  `windows-sys` のインポートライブラリ生成に `dlltool`（mingw の binutils）が要る。
+  無いと `error calling dlltool` で止まる。MSVC ツールチェーンでは不要。
+- リリース CI の `cargo check` は Linux 2 ターゲットのみ。macOS と Windows の
+  `#[cfg]` 分岐は各 OS のビルドジョブが担う。
 
 ### 既知の制約と、その根拠
 
